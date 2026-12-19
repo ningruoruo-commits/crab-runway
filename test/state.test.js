@@ -90,3 +90,13 @@ test('风景动作有动图和静帧，宽是高的 6 倍',async()=>{
   assert.equal(w/h,6);
  }
 });
+
+test('only intentional travel actions move, including explicit custom speed',async()=>{
+ const {runwaySpeed}=await import('../index.js');
+ for(const pose of ['love','miss','laugh','sleep','read','tea','type','watch','dance','juggle','sweep','custom']) assert.equal(runwaySpeed(pose),0,pose);
+ for(const pose of ['walk','run','dad-kid','chase','skate','cry','angry-run','scooter','cart','paperplane']) assert.ok(runwaySpeed(pose)>0,pose);
+ assert.equal(runwaySpeed('custom',50),50);
+ assert.equal(runwaySpeed('custom',0),0);
+ assert.equal(runwaySpeed('custom',50,true),0);
+ assert.equal(runwaySpeed('run',undefined,false,true),0);
+});

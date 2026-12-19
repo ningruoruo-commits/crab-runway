@@ -21,7 +21,14 @@ export function normalizeCrabState(value = {}, custom=[]) {
   const parts = graphemes ? Array.from(graphemes.segment(s), x => x.segment) : Array.from(s);
   return {action, status: parts.length > 10 ? parts.slice(0, 9).join('') + '…' : s};
 }
+// Internal animation is independent of travel. Positive values are
+// deliberate walking/running speeds; all other actions stay in place.
 const pace = { 'angry-run':3500, chase:5200, skate:5200, cry:5200, 'dad-kid':8000, walk:8000, run:8000 };
+export function runwaySpeed(action, customSpeed, scene=false, reduced=false){
+  if(scene||reduced)return 0;
+  if(customSpeed!==undefined)return Number.isFinite(customSpeed)&&customSpeed>0?Math.min(400,Math.max(1,customSpeed)):0;
+  return pace[action]?270000/pace[action]:Object.hasOwn(SVG,action)?SVG[action][0]:0;
+}
 const ground = { chase:81, skate:86, 'angry-run':87, juggle:84, cry:83 };
 const aliases = Object.freeze({
   walking:'walk', running:'run', watching:'watch', typing:'type', 'idle-reading':'watch',
@@ -42,35 +49,35 @@ const Host = globalThis.HTMLElement ?? class {};
 export class CrabRunway extends Host {
   #custom=new Map();
   #status=''; #typing=false; #action=null; #cue=null; #cueAt=null; #runtime=null;
-  #sprite; #shot; #anim; #label; #tap;
-  #motion; #lap; #lastPace; #pose; #cueTimer; #hopTimer; #reduced;
+  #track; #sprite; #shot; #anim; #label; #tap;
+  #motion; #labelMotion; #lap; #lastPace; #lastLabel; #resize; #pose; #cueTimer; #hopTimer; #reduced;
   #mediaListener=()=>this.#render();
   constructor(){
     super();
     const root=this.attachShadow({mode:'open'});
     root.innerHTML=`<style>
-:host{position:absolute;display:block;right:var(--crab-inset,10px);bottom:calc(100% - 1px);width:min(var(--crab-width,490px),calc(100% - var(--crab-inset,10px)));height:68px;z-index:var(--crab-z,2);pointer-events:none}
+:host{position:absolute;display:block;right:var(--crab-inset,10px);bottom:calc(100% - 1px);width:min(var(--crab-width,100%),calc(100% - var(--crab-inset,10px)));height:68px;z-index:var(--crab-z,2);pointer-events:none}
 .track{position:absolute;inset:0;container-type:inline-size}
-.group{position:absolute;inset:0 auto 0 0;width:min(132px,100%);transform:translateX(calc(100cqw - 100%));pointer-events:none}
-.sprite{position:absolute;right:1px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:stretch;isolation:isolate}
+.group{position:absolute;inset:0 auto 0 0;width:min(var(--sprite-width,84px),100%);transform:translateX(calc(100cqw - 100%));pointer-events:none}
+.sprite{position:absolute;left:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:stretch;isolation:isolate}
 img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .sprite.own img{object-position:center bottom}
 .group.scene{width:100%;transform:none}
 .scene .sprite{right:0;width:100%!important;height:auto!important}
-.scene .label{left:0;right:0;max-width:none;text-align:center}
+.track.scene .label{left:0!important;right:0;width:100%;max-width:none;text-align:center}
 .sprite.hop{transform:translateY(-17%);transition:transform .18s ease-out}
-.label{position:absolute;right:4px;bottom:39px;max-width:124px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font:400 10.5px/1.22 system-ui,sans-serif;color:var(--crab-status-color,#553f62);text-shadow:0 0 4px #ffffffef,0 1px 1px #fffc}
+.label{position:absolute;left:0;bottom:39px;width:max-content;max-width:min(124px,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font:400 10.5px/1.22 system-ui,sans-serif;color:var(--crab-status-color,#553f62);text-shadow:0 0 4px #ffffffef,0 1px 1px #fffc}
 .tap{position:absolute;right:8px;bottom:0;border:none;background:transparent;width:62px;height:32px;pointer-events:auto;cursor:pointer;padding:0}
 [hidden]{display:none!important}
-</style><div class="track"><div class="group"><div class="sprite"><img class="still" draggable="false" alt=""><img class="animated" draggable="false" alt="" hidden></div><span class="label" role="status"></span><button class="tap" type="button" aria-label="让小螃蟹跳一下" hidden></button></div></div>`;
-    this.#lap=root.querySelector('.group');this.#sprite=root.querySelector('.sprite');
+</style><div class="track"><div class="group"><div class="sprite"><img class="still" draggable="false" alt=""><img class="animated" draggable="false" alt="" hidden></div><button class="tap" type="button" aria-label="让小螃蟹跳一下" hidden></button></div><span class="label" role="status"></span></div>`;
+    this.#track=root.querySelector('.track');this.#lap=root.querySelector('.group');this.#sprite=root.querySelector('.sprite');
     this.#shot=root.querySelector('.still');this.#anim=root.querySelector('.animated');
     this.#label=root.querySelector('.label');this.#tap=root.querySelector('.tap');
     for(const img of [this.#shot,this.#anim])img.addEventListener('load',()=>{
       const asset=this.#custom.get(this.#pose);
       if(!asset||asset.ratio||!img.naturalHeight||![asset.src,asset.still].includes(img.getAttribute('src')))return;
       asset.ratio=img.naturalWidth/img.naturalHeight;
-      if(asset.ratio>=WIDE)this.#render();
+      this.#render();
     });
     this.#anim.addEventListener('load',()=>{if(!this.#reduced?.matches){this.#anim.hidden=false;this.#shot.style.visibility='hidden';}});
     this.#anim.addEventListener('error',()=>{
@@ -88,11 +95,16 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
   connectedCallback(){
     this.#reduced=matchMedia('(prefers-reduced-motion: reduce)');
     this.#reduced.addEventListener('change',this.#mediaListener);
+    this.#resize=new ResizeObserver(()=>this.#render());
+    this.#resize.observe(this.#track);
+    this.#resize.observe(this.#label);
     this.#render();
   }
   disconnectedCallback(){
     this.#reduced?.removeEventListener('change',this.#mediaListener);
+    this.#resize?.disconnect();
     this.#motion?.cancel();this.#motion=undefined;this.#lastPace=undefined;
+    this.#labelMotion?.cancel();this.#labelMotion=undefined;this.#lastLabel=undefined;
     clearTimeout(this.#cueTimer);clearTimeout(this.#hopTimer);
   }
   get state(){return {action:this.#pose??'dad-kid',status:this.#label.textContent};}
@@ -160,12 +172,14 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
       if(loaded)custom.ratio=loaded.naturalWidth/loaded.naturalHeight;
     }
     const ratio=custom?custom.ratio:SCENE[pose], scene=ratio>=WIDE;
-    this.#lap.classList.toggle('scene',scene);
+    this.#lap.classList.toggle('scene',scene);this.#track.classList.toggle('scene',scene);
     this.#sprite.style.aspectRatio=scene?String(ratio):'';
     const duo=pose==='dad-kid', row=ground[pose], svg=Object.hasOwn(SVG,pose)||Object.hasOwn(SCENE,pose);
     this.#sprite.classList.toggle('own',!!custom);
-    this.#sprite.style.width=(custom||scene?84:svg ? SVG[pose][1] : row?102:duo?80:60)+'px';
     const high=scene?60:svg?SVG[pose][2]:duo?56:60;
+    const spriteWidth=custom?Math.min(84,high*(custom.ratio??1.4)):scene?84:svg?SVG[pose][1]:row?102:duo?80:60;
+    this.#lap.style.setProperty('--sprite-width',spriteWidth+'px');
+    this.#sprite.style.width='100%';
     this.#sprite.style.height=high+'px';
     this.#label.style.bottom=scene?`calc(100cqw / ${ratio} + 2px)`:(custom?high+2:TALL.has(pose)?high-4:pose==='juggle'?56:39)+'px';
     this.#sprite.style.bottom=(custom||scene?0:row?1-(92-row)*60/92:-3)+'px';
@@ -177,15 +191,46 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     if(still){this.#shot.style.visibility='visible';this.#anim.hidden=true;this.#anim.removeAttribute('src');}
     else if(this.#anim.getAttribute('src')!==webp){this.#anim.hidden=true;this.#anim.src=webp;}
     this.#pose=pose;
-    const speed=still||scene?null:custom?(custom.speed?Math.round(270000/custom.speed):null):pace[pose]??(svg&&SVG[pose]?.[0]>0 ? Math.round(270000/SVG[pose][0]) : null);
-    if(speed!==this.#lastPace && this.isConnected){
-      this.#lastPace=speed;this.#motion?.cancel();
-      this.#motion=speed?this.#lap.animate([
-        {transform:'translateX(0)',offset:0},
-        {transform:'translateX(calc(100cqw - 100%))',offset:speed/(speed+1400)},
-        {transform:'translateX(calc(100cqw - 100%))',offset:1}
-      ],{duration:speed+1400,iterations:Infinity,easing:'linear'}):undefined;
+    this.#layoutMotion(pose,runwaySpeed(pose,custom?.speed,scene,still),scene);
+  }
+  #layoutMotion(pose,speed,scene){
+    if(!this.isConnected)return;
+    const width=this.#track.getBoundingClientRect().width;
+    const spriteWidth=this.#lap.getBoundingClientRect().width;
+    const distance=Math.max(0,width-spriteWidth);
+    const duration=speed&&distance?Math.max(1,distance/speed*1000):0;
+    const key=[pose,width,spriteWidth,speed,scene].join(':');
+    const restart=key!==this.#lastPace;
+    if(restart){
+      this.#lastPace=key;
+      this.#motion?.cancel();
+      this.#motion=duration?this.#lap.animate([
+        {transform:'translateX(0px)',offset:0},
+        {transform:`translateX(${distance}px)`,offset:duration/(duration+1400)},
+        {transform:`translateX(${distance}px)`,offset:1}
+      ],{duration:duration+1400,iterations:Infinity,easing:'linear'}):undefined;
     }
+    const labelWidth=this.#label.getBoundingClientRect().width;
+    const labelKey=[key,labelWidth,this.#label.hidden].join(':');
+    if(!restart&&labelKey===this.#lastLabel)return;
+    this.#lastLabel=labelKey;
+    this.#labelMotion?.cancel();this.#labelMotion=undefined;
+    if(scene){this.#label.style.left='0';return;}
+    const center=(spriteWidth-labelWidth)/2;
+    const bound=Math.max(0,width-labelWidth);
+    const clamp=x=>Math.max(0,Math.min(bound,x));
+    this.#label.style.left=clamp(distance+center)+'px';
+    if(!duration||this.#label.hidden)return;
+    // Let the caption follow the sprite, but clamp it at either edge
+    // instead of reserving an invisible 132px group ahead of the crab.
+    const points=[0,1,...[-center/distance,(bound-center)/distance].filter(t=>t>0&&t<1)].sort((a,b)=>a-b);
+    const end=duration/(duration+1400);
+    const frames=Array.from(new Set(points),t=>({left:clamp(distance*t+center)+'px',offset:t*end}));
+    frames.push({left:clamp(distance+center)+'px',offset:1});
+    this.#labelMotion=this.#label.animate(frames,{duration:duration+1400,iterations:Infinity,easing:'linear'});
+    this.#labelMotion.currentTime=this.#motion?.currentTime??0;
+    if(this.#motion?.startTime!==null&&this.#motion?.startTime!==undefined)this.#labelMotion.startTime=this.#motion.startTime;
+
   }
 }
 if(globalThis.customElements&&!customElements.get('crab-runway'))customElements.define('crab-runway',CrabRunway);

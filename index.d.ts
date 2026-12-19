@@ -29,3 +29,6 @@ export function mountCrabGallery(mount:HTMLElement, options?:{
 
 export interface CrabToolEvent {state:{action:string;status:string};asset?:GalleryAction;}
 export function applyCrabToolEvent(pet:CrabRunway,event:CrabToolEvent|null):boolean;
+
+/** Deliberate travel speed in pixels per second; zero means animate in place. */
+export function runwaySpeed(action: string, customSpeed?: number, scene?: boolean, reduced?: boolean): number;
