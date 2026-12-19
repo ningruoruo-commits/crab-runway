@@ -1,0 +1,23 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,stat} from 'node:fs/promises';
+import {ACTIONS,normalizeCrabState} from '../index.js';
+test('动作表、素材和工具枚举一一对应', async ()=>{
+  const schema=JSON.parse(await readFile(new URL('../tool-schema.json',import.meta.url)));
+  assert.deepEqual(schema.parameters.properties.action.enum,ACTIONS);
+  for(const a of ACTIONS) assert.ok((await stat(new URL('../assets/'+a+(a==='angry-run'||ACTIONS.indexOf(a)>=13?'.svg':'.webp'),import.meta.url))).size>0);
+});
+test('一次更新动作和短文字',()=>assert.deepEqual(normalizeCrabState({action:'sweep',status:'  在扫地 '}),{action:'sweep',status:'在扫地'}));
+test('拒绝未知动作，不接受素材路径',()=>{assert.equal(normalizeCrabState({action:'../../x'}),null);assert.equal(normalizeCrabState(null),null)});
+test('按可见字符截断，保留复合 emoji',()=>{
+ const e='👩‍👩‍👧‍👧'; assert.equal(normalizeCrabState({action:'walk',status:e.repeat(11)}).status,e.repeat(9)+'…');
+});
+
+test('回复动作 16 秒有效；固定动作优先；无动作默认父子',async()=>{
+ const {resolveAction}=await import('../index.js'); const now=20000;
+ assert.equal(resolveAction({cue:'sweeping',cueAt:5000},now),'sweep');
+ assert.equal(resolveAction({cue:'sweeping',cueAt:4000},now),'dad-kid');
+ assert.equal(resolveAction({action:'cry',typing:true},now),'cry');
+ assert.equal(resolveAction({typing:true},now),'watch');
+ assert.equal(resolveAction({},now),'dad-kid');
+});

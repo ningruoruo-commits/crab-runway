@@ -1,0 +1,13 @@
+export const ACTIONS: readonly ['walk','run','watch','sleep','dance','sweep','carry','dad-kid','chase','skate','angry-run','juggle','cry','love','miss','hug','shy','excited','laugh','proud','comfort','wronged','gloomy','jealous','sulk','guilty','puzzled','startled','wave','type','read','tea','hop','cartwheel','scooter','cart','umbrella','snowball','balloon','paperplane','butterfly','chick'];
+export type CrabAction = typeof ACTIONS[number];
+export interface CrabState { action: CrabAction; status: string; }
+export function normalizeCrabState(value?: unknown): CrabState | null;
+export class CrabRunway extends HTMLElement {
+  readonly state: CrabState;
+  setState(value: {action: CrabAction; status?: string}): boolean;
+}
+declare global { interface HTMLElementTagNameMap { 'crab-runway': CrabRunway; } }
+export interface CrabInput { action?: CrabAction|null; typing?: boolean; status?: string; runtime?: string|null; cue?: string|null; cueAt?: number|null; }
+export function resolveAction(value?: CrabInput, now?: number): CrabAction;
+export function mountCrabRunway(composer: HTMLElement): CrabRunway;
+export interface CrabRunway { update(value?: CrabInput): void; }

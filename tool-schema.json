@@ -1,0 +1,66 @@
+{
+  "name": "set_pet_state",
+  "description": "更新聊天输入框上小螃蟹的动作和头顶短状态。不作为聊天正文。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "walk",
+          "run",
+          "watch",
+          "sleep",
+          "dance",
+          "sweep",
+          "carry",
+          "dad-kid",
+          "chase",
+          "skate",
+          "angry-run",
+          "juggle",
+          "cry",
+          "love",
+          "miss",
+          "hug",
+          "shy",
+          "excited",
+          "laugh",
+          "proud",
+          "comfort",
+          "wronged",
+          "gloomy",
+          "jealous",
+          "sulk",
+          "guilty",
+          "puzzled",
+          "startled",
+          "wave",
+          "type",
+          "read",
+          "tea",
+          "hop",
+          "cartwheel",
+          "scooter",
+          "cart",
+          "umbrella",
+          "snowball",
+          "balloon",
+          "paperplane",
+          "butterfly",
+          "chick"
+        ],
+        "description": "有明显情绪优先按情绪选，否则选当前在做的事。love=冒爱心（喜欢得不行、被甜到）；miss=想你（对方不在、心里惦记）；hug=求抱抱（想贴贴、撒娇讨抱）；shy=害羞（被夸、被撩到脸红）；excited=激动（好消息、太期待了）；laugh=笑翻（被逗得直不起腰）；proud=得意（干成了事、等着被夸）；dance=蹦迪（单纯高兴）；comfort=心疼（对方难过、不舒服，想哄）；wronged=委屈（被冤枉、被冷落）；gloomy=低落（提不起劲、心里闷）；cry=边跑边哭（难过得绷不住，或夸张假哭）；jealous=吃醋（对方夸别人了）；sulk=生闷气（不高兴但等着被哄）；angry-run=生气跑掉（气炸了、替对方打抱不平）；guilty=心虚（做错事、被抓包）；puzzled=懵（没听懂、脑子转不过来）；startled=吓一跳（意外、被吓到）；wave=打招呼（刚见面、说再见）；watch=抬头看（认真听对方说）；type=打字（在写东西、干活）；read=看书（在查、在读）；tea=喝茶（闲着、歇会儿）；sleep=睡觉（困了、道晚安）；walk=走路（平平常常聊天）；run=快跑（赶着去办）；sweep=扫地（收拾整理）；carry=搬箱子（送东西、搬东西）；juggle=杂耍（耍宝逗对方）；hop=蹦蹦跳跳（心情轻快）；cartwheel=翻跟头（开心到出格）；skate=滑板（耍帅）；scooter=骑小电驴（出门、在路上）；cart=推购物车（买东西）；umbrella=打伞（聊到下雨）；snowball=滚雪球（下雪、天冷）；balloon=气球飘（轻飘飘、做梦）；paperplane=坐纸飞机（送信、传话）；butterfly=追蝴蝶（贪玩、走神）；chase=追猫（找东西、追着跑）；chick=带小鸡（带着小家伙）；dad-kid=牵小螃蟹（陪小朋友）"
+      },
+      "status": {
+        "type": "string",
+        "description": "最多十个字，例如「在扫地」；空字符串清空。"
+      }
+    },
+    "required": [
+      "action",
+      "status"
+    ],
+    "additionalProperties": false
+  }
+}
