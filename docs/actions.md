@@ -1,6 +1,6 @@
-# 42 个小螃蟹动作
+# 44 个小螃蟹动作
 
-[返回项目首页](../README.md) · [下载安装包](../crab-runway-1.3.1.tgz?raw=true)
+[返回项目首页](../README.md) · [下载安装包](../crab-runway-1.4.0.tgz?raw=true)
 
 点任意图片可以单独打开动图。每只下面是动作名和 AI 工具里用的编号。
 
@@ -27,3 +27,11 @@
 | <a href="../assets/cart.svg?raw=true"><img src="../assets/cart.svg?raw=true" width="72" alt="推购物车"></a><br>**推购物车**<br><code>cart</code> | <a href="../assets/umbrella.svg?raw=true"><img src="../assets/umbrella.svg?raw=true" width="72" alt="打伞"></a><br>**打伞**<br><code>umbrella</code> | <a href="../assets/snowball.svg?raw=true"><img src="../assets/snowball.svg?raw=true" width="72" alt="滚雪球"></a><br>**滚雪球**<br><code>snowball</code> |
 | <a href="../assets/balloon.svg?raw=true"><img src="../assets/balloon.svg?raw=true" width="72" alt="气球飘"></a><br>**气球飘**<br><code>balloon</code> | <a href="../assets/paperplane.svg?raw=true"><img src="../assets/paperplane.svg?raw=true" width="72" alt="坐纸飞机"></a><br>**坐纸飞机**<br><code>paperplane</code> | <a href="../assets/butterfly.svg?raw=true"><img src="../assets/butterfly.svg?raw=true" width="72" alt="追蝴蝶"></a><br>**追蝴蝶**<br><code>butterfly</code> |
 | <a href="../assets/chase.webp?raw=true"><img src="../assets/chase.webp?raw=true" width="72" alt="追猫"></a><br>**追猫**<br><code>chase</code> | <a href="../assets/chick.svg?raw=true"><img src="../assets/chick.svg?raw=true" width="72" alt="带小鸡"></a><br>**带小鸡**<br><code>chick</code> | <a href="../assets/dad-kid.webp?raw=true"><img src="../assets/dad-kid.webp?raw=true" width="72" alt="牵小螃蟹"></a><br>**牵小螃蟹**<br><code>dad-kid</code> |
+
+## 风景
+
+铺满整条跑道，自己不平移。
+
+<a href="../assets/beach.svg?raw=true"><img src="../assets/beach.svg?raw=true" width="600" alt="海边晒太阳"></a><br>**海边晒太阳**<br><code>beach</code>
+
+<a href="../assets/rain.svg?raw=true"><img src="../assets/rain.svg?raw=true" width="600" alt="下雨天"></a><br>**下雨天**<br><code>rain</code>

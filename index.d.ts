@@ -1,4 +1,4 @@
-export const ACTIONS: readonly ['walk','run','watch','sleep','dance','sweep','carry','dad-kid','chase','skate','angry-run','juggle','cry','love','miss','hug','shy','excited','laugh','proud','comfort','wronged','gloomy','jealous','sulk','guilty','puzzled','startled','wave','type','read','tea','hop','cartwheel','scooter','cart','umbrella','snowball','balloon','paperplane','butterfly','chick'];
+export const ACTIONS: readonly ['walk','run','watch','sleep','dance','sweep','carry','dad-kid','chase','skate','angry-run','juggle','cry','love','miss','hug','shy','excited','laugh','proud','comfort','wronged','gloomy','jealous','sulk','guilty','puzzled','startled','wave','type','read','tea','hop','cartwheel','scooter','cart','umbrella','snowball','balloon','paperplane','butterfly','chick','rain','beach'];
 export type CrabAction = typeof ACTIONS[number];
 export interface CrabState { action: CrabAction; status: string; }
 export function normalizeCrabState(value?: unknown): CrabState | null;

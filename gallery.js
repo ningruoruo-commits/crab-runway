@@ -10,6 +10,9 @@ summary{cursor:pointer;user-select:none;font-size:14px;font-weight:600}
 h3{font-size:13px;margin:14px 0 7px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
 figure{margin:0;min-width:0;text-align:center;border:1px solid var(--border);border-radius:12px;padding:6px 4px}
+figure.wide{grid-column:1/-1}
+.wide .sprite{height:auto}
+.wide img{max-height:none;width:min(100%,490px)}
 .sprite{display:grid;place-items:center;height:58px}
 img{max-width:100%;max-height:55px;object-fit:contain;image-rendering:pixelated}
 figcaption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
@@ -61,7 +64,7 @@ p{margin:5px 0;font-size:12px}
         const figure=element('figure'),box=element('div');box.className='sprite';
         figure.dataset.action=a.id;
         const src=reduced.matches?a.still:a.src;
-        if(src){const im=element('img');im.alt=a.label;im.loading='lazy';im.decoding='async';im.src=src;box.append(im);}
+        if(src){const im=element('img');im.alt=a.label;im.loading='lazy';im.decoding='async';im.addEventListener('load',()=>figure.classList.toggle('wide',im.naturalWidth>=im.naturalHeight*3));im.src=src;box.append(im);}
         const caption=element('figcaption',a.label);
         caption.title=a.label;
         figure.append(box,caption,element('code',a.id));

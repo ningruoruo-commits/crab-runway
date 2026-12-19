@@ -2,10 +2,14 @@
 const SVG = {"love":[0,60,60],"miss":[0,68,76],"hug":[60,70,60],"shy":[0,60,60],"excited":[100,60,60],"laugh":[0,65,60],"proud":[24,60,60],"comfort":[0,73,60],"wronged":[0,60,60],"gloomy":[14,60,68],"jealous":[0,60,60],"sulk":[0,60,60],"guilty":[30,60,60],"puzzled":[0,60,68],"startled":[0,65,68],"wave":[0,60,60],"type":[0,60,60],"read":[0,60,60],"tea":[0,60,60],"hop":[55,60,65],"cartwheel":[70,65,60],"scooter":[75,76,60],"cart":[45,89,60],"umbrella":[32,65,65],"snowball":[30,89,60],"balloon":[26,60,73],"paperplane":[80,91,60],"butterfly":[85,89,60],"chick":[34,76,60],"angry-run":[130,60,60]};
 // 头顶有东西的动作，短句要抬到它上面
 const TALL = new Set(["love","miss","hug","excited","laugh","gloomy","sulk","jealous","puzzled","startled","hop","cartwheel","scooter","umbrella","balloon","butterfly","paperplane"]);
+// 整条跑道的风景：铺满宽度，自己不平移。数字是宽÷高
+const SCENE = {rain:6,beach:6};
+const WIDE = 3;
 export const ACTIONS = Object.freeze([
   'walk', 'run', 'watch', 'sleep', 'dance', 'sweep', 'carry', 'dad-kid',
   'chase', 'skate', 'angry-run', 'juggle', 'cry',
   ...["love","miss","hug","shy","excited","laugh","proud","comfort","wronged","gloomy","jealous","sulk","guilty","puzzled","startled","wave","type","read","tea","hop","cartwheel","scooter","cart","umbrella","snowball","balloon","paperplane","butterfly","chick"],
+  'rain', 'beach',
 ]);
 const accepted = new Set(ACTIONS);
 const graphemes = typeof Intl.Segmenter === 'function'
@@ -45,12 +49,15 @@ export class CrabRunway extends Host {
     super();
     const root=this.attachShadow({mode:'open'});
     root.innerHTML=`<style>
-:host{position:absolute;display:block;right:var(--crab-inset,10px);bottom:calc(100% - 1px);width:min(490px,calc(100% - var(--crab-inset,10px)));height:68px;z-index:var(--crab-z,2);pointer-events:none}
+:host{position:absolute;display:block;right:var(--crab-inset,10px);bottom:calc(100% - 1px);width:min(var(--crab-width,490px),calc(100% - var(--crab-inset,10px)));height:68px;z-index:var(--crab-z,2);pointer-events:none}
 .track{position:absolute;inset:0;container-type:inline-size}
 .group{position:absolute;inset:0 auto 0 0;width:min(132px,100%);transform:translateX(calc(100cqw - 100%));pointer-events:none}
 .sprite{position:absolute;right:1px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:stretch;isolation:isolate}
 img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .sprite.own img{object-position:center bottom}
+.group.scene{width:100%;transform:none}
+.scene .sprite{right:0;width:100%!important;height:auto!important}
+.scene .label{left:0;right:0;max-width:none;text-align:center}
 .sprite.hop{transform:translateY(-17%);transition:transform .18s ease-out}
 .label{position:absolute;right:4px;bottom:39px;max-width:124px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font:400 10.5px/1.22 system-ui,sans-serif;color:var(--crab-status-color,#553f62);text-shadow:0 0 4px #ffffffef,0 1px 1px #fffc}
 .tap{position:absolute;right:8px;bottom:0;border:none;background:transparent;width:62px;height:32px;pointer-events:auto;cursor:pointer;padding:0}
@@ -59,6 +66,12 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     this.#lap=root.querySelector('.group');this.#sprite=root.querySelector('.sprite');
     this.#shot=root.querySelector('.still');this.#anim=root.querySelector('.animated');
     this.#label=root.querySelector('.label');this.#tap=root.querySelector('.tap');
+    for(const img of [this.#shot,this.#anim])img.addEventListener('load',()=>{
+      const asset=this.#custom.get(this.#pose);
+      if(!asset||asset.ratio||!img.naturalHeight||![asset.src,asset.still].includes(img.getAttribute('src')))return;
+      asset.ratio=img.naturalWidth/img.naturalHeight;
+      if(asset.ratio>=WIDE)this.#render();
+    });
     this.#anim.addEventListener('load',()=>{if(!this.#reduced?.matches){this.#anim.hidden=false;this.#shot.style.visibility='hidden';}});
     this.#anim.addEventListener('error',()=>{
       this.#anim.hidden=true;this.#shot.style.visibility='visible';
@@ -101,7 +114,11 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     };
     const safeSrc=imageURL(src),safeStill=still?imageURL(still):null;
     if(!safeSrc||(still&&!safeStill))return false;
-    this.#custom.set(id,{src:safeSrc,still:safeStill,label:typeof label==='string'?label.trim().slice(0,60):id,
+    const previous=this.#custom.get(id);
+    // The server may reaffirm the same asset every turn. Reuse its measured
+    // shape rather than waiting for a load event that will not fire again.
+    const ratio=previous?.src===safeSrc&&previous?.still===safeStill?previous.ratio:undefined;
+    this.#custom.set(id,{src:safeSrc,still:safeStill,ratio,label:typeof label==='string'?label.trim().slice(0,60):id,
       speed:Number.isFinite(speed)&&speed>0?Math.max(1,Math.min(speed,400)):0});
     if(this.isConnected&&id===this.#action)this.#render();
     this.dispatchEvent(new Event('crab-actions-change'));
@@ -138,13 +155,20 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     if(this.#label.textContent!==status)this.#label.textContent=status;
     this.#label.hidden=!status;
     const custom=this.#custom.get(pose);
-    const duo=pose==='dad-kid', row=ground[pose], svg=Object.hasOwn(SVG,pose);
+    if(custom&&!custom.ratio){
+      const loaded=[this.#anim,this.#shot].find(img=>img.complete&&img.naturalHeight&&[custom.src,custom.still].includes(img.getAttribute('src')));
+      if(loaded)custom.ratio=loaded.naturalWidth/loaded.naturalHeight;
+    }
+    const ratio=custom?custom.ratio:SCENE[pose], scene=ratio>=WIDE;
+    this.#lap.classList.toggle('scene',scene);
+    this.#sprite.style.aspectRatio=scene?String(ratio):'';
+    const duo=pose==='dad-kid', row=ground[pose], svg=Object.hasOwn(SVG,pose)||Object.hasOwn(SCENE,pose);
     this.#sprite.classList.toggle('own',!!custom);
-    this.#sprite.style.width=(custom?84:svg ? SVG[pose][1] : row?102:duo?80:60)+'px';
-    const high=svg?SVG[pose][2]:duo?56:60;
+    this.#sprite.style.width=(custom||scene?84:svg ? SVG[pose][1] : row?102:duo?80:60)+'px';
+    const high=scene?60:svg?SVG[pose][2]:duo?56:60;
     this.#sprite.style.height=high+'px';
-    this.#label.style.bottom=(custom?high+2:TALL.has(pose)?high-4:pose==='juggle'?56:39)+'px';
-    this.#sprite.style.bottom=(custom?0:row?1-(92-row)*60/92:-3)+'px';
+    this.#label.style.bottom=scene?`calc(100cqw / ${ratio} + 2px)`:(custom?high+2:TALL.has(pose)?high-4:pose==='juggle'?56:39)+'px';
+    this.#sprite.style.bottom=(custom||scene?0:row?1-(92-row)*60/92:-3)+'px';
     this.#tap.hidden=!duo||still;
     const png=custom ? custom.still : new URL(svg?`./assets/${pose}-still.svg`:`./assets/${pose}.png`,import.meta.url).href, webp=custom ? custom.src : new URL(svg?`./assets/${pose}.svg`:`./assets/${pose}.webp`,import.meta.url).href;
     if(png&&this.#shot.getAttribute('src')!==png){this.#shot.style.visibility='visible';this.#shot.src=png;}
@@ -153,7 +177,7 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     if(still){this.#shot.style.visibility='visible';this.#anim.hidden=true;this.#anim.removeAttribute('src');}
     else if(this.#anim.getAttribute('src')!==webp){this.#anim.hidden=true;this.#anim.src=webp;}
     this.#pose=pose;
-    const speed=still?null:custom?(custom.speed?Math.round(270000/custom.speed):null):pace[pose]??(svg&&SVG[pose][0]>0 ? Math.round(270000/SVG[pose][0]) : null);
+    const speed=still||scene?null:custom?(custom.speed?Math.round(270000/custom.speed):null):pace[pose]??(svg&&SVG[pose]?.[0]>0 ? Math.round(270000/SVG[pose][0]) : null);
     if(speed!==this.#lastPace && this.isConnected){
       this.#lastPace=speed;this.#motion?.cancel();
       this.#motion=speed?this.#lap.animate([

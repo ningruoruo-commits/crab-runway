@@ -27,7 +27,7 @@ test('回复的 typing 提示选实际打字；用户本地输入仍为围观', 
  assert.equal(resolveAction({cue:'typing',cueAt:1000},1100),'type');
  assert.equal(resolveAction({typing:true},1100),'watch');
 });
-test('Claude 和 OpenAI 的 42 个动作定义一致',async()=>{
+test('Claude 和 OpenAI 的 44 个动作定义一致',async()=>{
  const raw=async p=>JSON.parse(await readFile(new URL('../'+p,import.meta.url)));
  const a=await raw('tool-schema.json'),b=await raw('tool-schema.claude.json');
  assert.deepEqual(a.parameters,b.input_schema);
@@ -81,4 +81,12 @@ test('folder IDs are registrable without renaming files and collisions warn',asy
   assert.equal(warnings.length,1);
   assert.match(warnings[0],/Cloud_Wave.gif.*cloud-wave.webp.*cloud-wave/);
  }finally{await fs.rm(dir,{recursive:true,force:true})}
+});
+
+test('风景动作有动图和静帧，宽是高的 6 倍',async()=>{
+ for(const id of ['rain','beach'])for(const tail of ['','-still']){
+  const svg=await readFile(new URL(`../assets/${id}${tail}.svg`,import.meta.url),'utf8');
+  const [w,h]=/viewBox="\S+ \S+ (\S+) (\S+)"/.exec(svg).slice(1).map(Number);
+  assert.equal(w/h,6);
+ }
 });

@@ -15,7 +15,7 @@ test('the next turn exposes added and removed files via both model tool formats'
     const openai=withFile.tools.openai.parameters, claude=withFile.tools.claude.input_schema;
     assert.deepEqual(openai,claude);
     assert.equal(openai.properties.action.enum.at(-1),'cloud-wave');
-    assert.equal(openai.properties.action.enum.length,43);
+    assert.equal(openai.properties.action.enum.length,45);
     assert.doesNotMatch(JSON.stringify(withFile.tools),/Cloud_Wave.gif|\/pet-art\/|GIF89a/);
     assert.deepEqual(withFile.event({action:'cloud-wave',status:'打个招呼'}),{
       state:{action:'cloud-wave',status:'打个招呼'},
@@ -25,7 +25,7 @@ test('the next turn exposes added and removed files via both model tool formats'
     await unlink(file);
     const removed=await prepareCrabTurn(dir);
     assert.equal(removed.event({action:'cloud-wave',status:''}),null);
-    assert.equal(removed.tools.openai.parameters.properties.action.enum.length,42);
+    assert.equal(removed.tools.openai.parameters.properties.action.enum.length,44);
     assert.deepEqual(removed.event({action:'sweep',status:'扫地'}),{state:{action:'sweep',status:'扫地'}});
   }finally{
     await rm(dir,{recursive:true,force:true});
@@ -36,7 +36,7 @@ test('missing shared folder leaves built-in actions working',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'crab-turn-')), warnings=[];
   try{
     const snapshot=await prepareCrabTurn(join(dir,'not-created'),{onWarning:m=>warnings.push(m)});
-    assert.equal(snapshot.tools.claude.input_schema.properties.action.enum.length,42);
+    assert.equal(snapshot.tools.claude.input_schema.properties.action.enum.length,44);
     assert.ok(snapshot.event({action:'dad-kid',status:''}));
     assert.equal(warnings.length,1);
     await assert.rejects(prepareCrabTurn('.'),TypeError);

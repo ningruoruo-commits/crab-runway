@@ -1,6 +1,6 @@
 {
   "name": "crab-runway",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "An animated crab for your own chat frontend, with one action + status update.",
   "type": "module",
   "exports": {
