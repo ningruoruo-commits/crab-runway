@@ -21,3 +21,15 @@ test('回复动作 16 秒有效；固定动作优先；无动作默认父子',as
  assert.equal(resolveAction({typing:true},now),'watch');
  assert.equal(resolveAction({},now),'dad-kid');
 });
+
+test('回复的 typing 提示选实际打字；用户本地输入仍为围观', async()=>{
+ const {resolveAction}=await import('../index.js');
+ assert.equal(resolveAction({cue:'typing',cueAt:1000},1100),'type');
+ assert.equal(resolveAction({typing:true},1100),'watch');
+});
+test('Claude 和 OpenAI 的 42 个动作定义一致',async()=>{
+ const raw=async p=>JSON.parse(await readFile(new URL('../'+p,import.meta.url)));
+ const a=await raw('tool-schema.json'),b=await raw('tool-schema.claude.json');
+ assert.deepEqual(a.parameters,b.input_schema);
+ assert.equal(Object.hasOwn(b,'parameters'),false);
+});

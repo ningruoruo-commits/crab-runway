@@ -1,11 +1,12 @@
 {
   "name": "crab-runway",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "An animated crab for your own chat frontend, with one action + status update.",
   "type": "module",
   "exports": {
     ".": "./index.js",
-    "./tool-schema.json": "./tool-schema.json"
+    "./tool-schema.json": "./tool-schema.json",
+    "./tool-schema.claude.json": "./tool-schema.claude.json"
   },
   "types": "./index.d.ts",
   "files": [
@@ -15,7 +16,9 @@
     "assets",
     "README.md",
     "LICENSE",
-    "NOTICE.md"
+    "NOTICE.md",
+    "tool-schema.claude.json",
+    "docs"
   ],
   "scripts": {
     "test": "node --test"

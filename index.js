@@ -20,7 +20,7 @@ export function normalizeCrabState(value = {}) {
 const pace = { 'angry-run':3500, chase:5200, skate:5200, cry:5200, 'dad-kid':8000, walk:8000, run:8000 };
 const ground = { chase:81, skate:86, 'angry-run':87, juggle:84, cry:83 };
 const aliases = Object.freeze({
-  walking:'walk', running:'run', watching:'watch', typing:'watch', 'idle-reading':'watch',
+  walking:'walk', running:'run', watching:'watch', typing:'type', 'idle-reading':'watch',
   sleeping:'sleep', sweeping:'sweep', groove:'dance', happy:'dance',
   'headphones-groove':'dance', carrying:'carry', building:'carry'
 });

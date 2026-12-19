@@ -2,15 +2,17 @@
 
 装到你已经在用的聊天输入框上：小螃蟹在线上跑，AI 一次调用同时换动作和头顶短句。没有独立网页、没有后台依赖，也不用自己画动作。
 
+![小螃蟹在聊天框上跑、扫地、跳舞和边跑边哭](./docs/crab-runway-preview.gif)
+
 ## 安装
 
-下载 [crab-runway-1.0.1.tgz](./crab-runway-1.0.1.tgz?raw=true)，在自己的前端项目里运行：
+下载 [crab-runway-1.0.2.tgz](./crab-runway-1.0.2.tgz?raw=true)，在自己的前端项目里运行：
 
 ```sh
-npm install ./crab-runway-1.0.1.tgz
+npm install ./crab-runway-1.0.2.tgz
 ```
 
-已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。
+已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。如果容器是默认的 `position: static`，挂载时会给它设为 `position: relative` 以定位跑道。已有定位样式不变。想完全掌控定位，可以自行设置容器的 CSS 后再挂载。
 
 ```js
 import { mountCrabRunway } from 'crab-runway';
@@ -23,7 +25,12 @@ pet.setState({ action: 'sweep', status: '在扫地' });
 
 ## 让 AI 换动作
 
-将包里的 `tool-schema.json` 注册成你已有的 AI 工具。模型调用 `set_pet_state` 后，从你的后端把工具参数传到**对应会话**的前端，再调用 `pet.setState(args)`。工具调用不是聊天消息。组件不读取聊天、不请求模型，也不在浏览器存密钥。
+下面两份工具定义可直接引用：
+
+- OpenAI 风格：[`tool-schema.json`](./tool-schema.json)，参数字段叫 `parameters`；按所用 API 加上需要的函数外层。
+- Claude：[`tool-schema.claude.json`](./tool-schema.claude.json)，参数字段叫 `input_schema`。
+
+模型调用 `set_pet_state` 后，从你的后端把工具参数传到**对应会话**的前端，再调用 `pet.setState(args)`。工具调用不是聊天消息。组件不读取聊天、不请求模型，也不在浏览器存密钥。
 
 内置 42 个动作：散步、跑步、围观、睡觉、跳舞、扫地、搬东西、父子、追猫、蓝滑板、生气跑掉、杂耍、边跑边哭，以及想你、委屈、得意等新增动作。完整动作编号见 `tool-schema.json`。状态最多十个可见字符，默认父子动作沿线跑；浏览器启用减少动态效果时显示静帧。
 
