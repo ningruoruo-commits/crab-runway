@@ -15,10 +15,10 @@
 
 ## 安装
 
-下载 [crab-runway-1.2.0.tgz](./crab-runway-1.2.0.tgz?raw=true)，在自己的前端项目里运行：
+下载 [crab-runway-1.2.1.tgz](./crab-runway-1.2.1.tgz?raw=true)，在自己的前端项目里运行：
 
 ```sh
-npm install ./crab-runway-1.2.0.tgz
+npm install ./crab-runway-1.2.1.tgz
 ```
 
 已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。如果容器是默认的 `position: static`，挂载时会给它设为 `position: relative` 以定位跑道。已有定位样式不变。想完全掌控定位，可以自行设置容器的 CSS 后再挂载。
@@ -95,6 +95,8 @@ mountCrabGallery(document.querySelector('#pet-gallery'), {
 ```
 
 接口每次返回完整列表，例如 `[{ "id":"wave", "label":"打招呼", "src":"/pet-art/wave.webp" }]`。展开时读取，打开期间每 8 秒更新；移走文件后下一份清单里就不再显示。Node 后端可选用 `import { readCrabActionDirectory } from 'crab-runway/node'`，调用 `await readCrabActionDirectory('/your/pet-art', { assetBase: '/pet-art/' })` 来列出指定目录。你的应用负责接口和图片文件的登录保护，不要把聊天存储目录当作素材目录。
+
+目录助手保留原文件名和 URL，自动把动作编号转成可注册的格式（例如 `Cloud_Wave.gif` → `cloud-wave`）。如果两个文件转成了同一个编号，已用标准编号命名的文件优先，并会提示重名。要让输入框或 AI 使用共享动作，请用清单返回的编号和素材调用 `pet.registerAction(id, {src, label})`，并按需加入工具枚举；只展示图库不需要注册。
 
 ## 动作表
 

@@ -58,3 +58,27 @@ test('共享目录新文件会加入，移走会消失，不列符号链接或�
   await assert.rejects(readCrabActionDirectory(dir,{assetBase:'//evil.test/'}));
  }finally{await fs.rm(dir,{recursive:true,force:true})}
 });
+
+test('folder IDs are registrable without renaming files and collisions warn',async()=>{
+ const {readCrabActionDirectory}=await import('../gallery-node.js');
+ const fs=await import('node:fs/promises'),os=await import('node:os'),path=await import('node:path');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'crab-feed-'));
+ const warnings=[], opts={onWarning:message=>warnings.push(message)};
+ try{
+  for(const name of ['Cloud_Wave.gif','吃饭.gif','02 Hop.gif','wave.gif','Cloud_Wave_STILL.png','X'.repeat(50)+'.gif']){
+   await fs.writeFile(path.join(dir,name),'fixture');
+  }
+  let rows=await readCrabActionDirectory(dir,opts);
+  assert.equal(rows.length,5);
+  assert.equal(rows.find(x=>x.id==='cloud-wave').src,'/pet-art/Cloud_Wave.gif');
+  assert.ok(rows.some(x=>x.id==='pet-wave'));
+  assert.ok(rows.some(x=>x.id==='pet-02-hop'));
+  assert.ok(rows.every(x=>/^[a-z][a-z0-9-]{0,39}$/.test(x.id)&&!ACTIONS.includes(x.id)));
+  assert.deepEqual(await readCrabActionDirectory(dir,opts),rows);
+  await fs.writeFile(path.join(dir,'cloud-wave.webp'),'fixture');
+  rows=await readCrabActionDirectory(dir,opts);
+  assert.equal(rows.find(x=>x.id==='cloud-wave').src,'/pet-art/cloud-wave.webp');
+  assert.equal(warnings.length,1);
+  assert.match(warnings[0],/Cloud_Wave.gif.*cloud-wave.webp.*cloud-wave/);
+ }finally{await fs.rm(dir,{recursive:true,force:true})}
+});
