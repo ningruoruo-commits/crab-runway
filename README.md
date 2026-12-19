@@ -2,9 +2,16 @@
 
 装到你已经在用的聊天输入框上：小螃蟹在线上跑，AI 一次调用同时换动作和头顶短句。没有独立网页、没有后台依赖，也不用自己画动作。
 
-![小螃蟹在聊天框上跑、扫地、跳舞和边跑边哭](./docs/crab-runway-preview-slow.gif)
+[![小螃蟹动图库：42 个动作完整一览](./docs/crab-catalog-42.png)](./docs/actions.md)
 
-[看 42 个动作合集](./docs/actions.md)
+[逐个看 42 个动图](./docs/actions.md)
+
+<details>
+<summary>展开看小螃蟹在输入框上慢慢跑</summary>
+
+![跑一圈、扫扫地、跳个舞和边跑边哭的慢速示范](./docs/crab-runway-preview-gentle.gif)
+
+</details>
 
 ## 安装
 
