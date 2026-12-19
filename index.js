@@ -48,8 +48,9 @@ export class CrabRunway extends Host {
 :host{position:absolute;display:block;right:var(--crab-inset,10px);bottom:calc(100% - 1px);width:min(490px,calc(100% - var(--crab-inset,10px)));height:68px;z-index:var(--crab-z,2);pointer-events:none}
 .track{position:absolute;inset:0;container-type:inline-size}
 .group{position:absolute;inset:0 auto 0 0;width:min(132px,100%);transform:translateX(calc(100cqw - 100%));pointer-events:none}
-.sprite{position:absolute;right:1px;display:grid;place-items:stretch;isolation:isolate}
+.sprite{position:absolute;right:1px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:stretch;isolation:isolate}
 img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.sprite.own img{object-position:center bottom}
 .sprite.hop{transform:translateY(-17%);transition:transform .18s ease-out}
 .label{position:absolute;right:4px;bottom:39px;max-width:124px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font:400 10.5px/1.22 system-ui,sans-serif;color:var(--crab-status-color,#553f62);text-shadow:0 0 4px #ffffffef,0 1px 1px #fffc}
 .tap{position:absolute;right:8px;bottom:0;border:none;background:transparent;width:62px;height:32px;pointer-events:auto;cursor:pointer;padding:0}
@@ -88,7 +89,7 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     this.#action=state.action;this.#status=state.status;
     this.#render();return true;
   }
-  registerAction(id, {src,still,label}={}) {
+  registerAction(id, {src,still,label,speed}={}) {
     if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,39}$/.test(id)||accepted.has(id))return false;
     const imageURL=value=>{
       if(typeof value!=='string')return null;
@@ -100,7 +101,8 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     };
     const safeSrc=imageURL(src),safeStill=still?imageURL(still):null;
     if(!safeSrc||(still&&!safeStill))return false;
-    this.#custom.set(id,{src:safeSrc,still:safeStill,label:typeof label==='string'?label.trim().slice(0,60):id});
+    this.#custom.set(id,{src:safeSrc,still:safeStill,label:typeof label==='string'?label.trim().slice(0,60):id,
+      speed:Number.isFinite(speed)&&speed>0?Math.max(1,Math.min(speed,400)):0});
     if(this.isConnected&&id===this.#action)this.#render();
     this.dispatchEvent(new Event('crab-actions-change'));
     return true;
@@ -137,11 +139,12 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     this.#label.hidden=!status;
     const custom=this.#custom.get(pose);
     const duo=pose==='dad-kid', row=ground[pose], svg=Object.hasOwn(SVG,pose);
+    this.#sprite.classList.toggle('own',!!custom);
     this.#sprite.style.width=(custom?84:svg ? SVG[pose][1] : row?102:duo?80:60)+'px';
     const high=svg?SVG[pose][2]:duo?56:60;
     this.#sprite.style.height=high+'px';
     this.#label.style.bottom=(custom?high+2:TALL.has(pose)?high-4:pose==='juggle'?56:39)+'px';
-    this.#sprite.style.bottom=(row?1-(92-row)*60/92:-3)+'px';
+    this.#sprite.style.bottom=(custom?0:row?1-(92-row)*60/92:-3)+'px';
     this.#tap.hidden=!duo||still;
     const png=custom ? custom.still : new URL(svg?`./assets/${pose}-still.svg`:`./assets/${pose}.png`,import.meta.url).href, webp=custom ? custom.src : new URL(svg?`./assets/${pose}.svg`:`./assets/${pose}.webp`,import.meta.url).href;
     if(png&&this.#shot.getAttribute('src')!==png){this.#shot.style.visibility='visible';this.#shot.src=png;}
@@ -150,7 +153,7 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     if(still){this.#shot.style.visibility='visible';this.#anim.hidden=true;this.#anim.removeAttribute('src');}
     else if(this.#anim.getAttribute('src')!==webp){this.#anim.hidden=true;this.#anim.src=webp;}
     this.#pose=pose;
-    const speed=still?null:pace[pose]??(svg&&SVG[pose][0]>0 ? Math.round(270000/SVG[pose][0]) : null);
+    const speed=still?null:custom?(custom.speed?Math.round(270000/custom.speed):null):pace[pose]??(svg&&SVG[pose][0]>0 ? Math.round(270000/SVG[pose][0]) : null);
     if(speed!==this.#lastPace && this.isConnected){
       this.#lastPace=speed;this.#motion?.cancel();
       this.#motion=speed?this.#lap.animate([

@@ -15,10 +15,10 @@
 
 ## 安装
 
-下载 [crab-runway-1.3.0.tgz](./crab-runway-1.3.0.tgz?raw=true)，在自己的前端项目里运行：
+下载 [crab-runway-1.3.1.tgz](./crab-runway-1.3.1.tgz?raw=true)，在自己的前端项目里运行：
 
 ```sh
-npm install ./crab-runway-1.3.0.tgz
+npm install ./crab-runway-1.3.1.tgz
 ```
 
 已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。如果容器是默认的 `position: static`，挂载时会给它设为 `position: relative` 以定位跑道。已有定位样式不变。想完全掌控定位，可以自行设置容器的 CSS 后再挂载。
@@ -56,7 +56,7 @@ import { addCrabActionPicker } from 'crab-runway';
 addCrabActionPicker(pet, document.querySelector('#pet-settings'));
 ```
 
-打开「专属动图」选文件，马上就会出现在输入框上。名字可不填，默认使用文件名。支持透明 GIF、WebP、PNG/APNG；单张不超过 1 MB，边长不超过 1024 像素。图片存在当前浏览器，不上传、不自动同步其他设备。
+打开「专属动图」选文件，马上就会出现在输入框上。名字可不填，默认使用文件名。支持透明 GIF、WebP、PNG/APNG；单张不超过 1 MB，边长不超过 1024 像素。勾上「让它走起来」，它就会从左走到右；图里的角色请朝右画，脚贴着图片底边。图片存在当前浏览器，不上传、不自动同步其他设备。
 
 如果想让整个网站或 AI 都能用同一个动作，把图片放进你的网站，再固定一个动作编号：
 
@@ -64,7 +64,8 @@ addCrabActionPicker(pet, document.querySelector('#pet-settings'));
 pet.registerAction('cloud-wave', {
   src: '/pets/cloud-wave.webp',
   still: '/pets/cloud-wave.png',
-  label: '云朵打招呼'
+  label: '云朵打招呼',
+  speed: 40 // 每秒大约走多少像素，不写就是站在原地
 });
 pet.setState({ action: 'cloud-wave', status: '打招呼' });
 ```
@@ -130,7 +131,7 @@ const pet = mountCrabRunway(document.querySelector('#composer'));
 if (message.type === 'crab-state') applyCrabToolEvent(pet, message.event);
 ```
 
-文件夹只放要给当前站点用户看的素材，由你自己的站点同源提供图片。模型只拿到动作编号和简短名称，不拿图片或文件路径。素材目录未挂好时保留内置动作；播放时自定义素材取不到且没有静帧，则回到默认的父子动作。
+文件夹只放要给当前站点用户看的素材，由你自己的站点同源提供图片。模型只拿到动作编号和简短名称，不拿图片或文件路径。共享动作默认站在原地，想让它走，在 `prepareCrabTurn` 的选项里写 `speeds: { 'cloud-wave': 40 }`。素材目录未挂好时保留内置动作；播放时自定义素材取不到且没有静帧，则回到默认的父子动作。
 
 ## 动作表
 

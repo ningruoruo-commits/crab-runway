@@ -40,11 +40,12 @@ export function addCrabActionPicker(pet,mount,{storageKey='crab-runway-custom-ac
     <div>
       <label>动作名字 <input type="text" maxlength="20" placeholder="不填就用文件名"></label>
       <label>添加动图 <input type="file" accept="image/gif,image/webp,image/png,image/apng"></label>
+      <label><input type="checkbox"> 让它走起来</label>
       <label>我的动作 <select></select></label>
       <button type="button">移除选中动作</button>
       <p role="status" aria-live="polite"></p>
     </div>`;
-  const name=panel.querySelector('input[type=text]'), picker=panel.querySelector('input[type=file]');
+  const name=panel.querySelector('input[type=text]'), picker=panel.querySelector('input[type=file]'), walk=panel.querySelector('input[type=checkbox]');
   const list=panel.querySelector('select'), remove=panel.querySelector('button'), hint=panel.querySelector('p');
   const entries=new Map();
   let selected=null;
@@ -53,6 +54,7 @@ export function addCrabActionPicker(pet,mount,{storageKey='crab-runway-custom-ac
     list.replaceChildren(new Option('选择动作',''));
     for(const {id,label} of entries.values())list.add(new Option(label,id));
     list.value=selected??'';remove.disabled=!selected;
+    if(selected)walk.checked=!!entries.get(selected)?.speed;
   }
   function persist(){
     localStorage.setItem(storageKey,JSON.stringify({entries:[...entries.values()],selected}));
@@ -85,7 +87,7 @@ export function addCrabActionPicker(pet,mount,{storageKey='crab-runway-custom-ac
       const stem=base.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'action';
       let n=1,id='custom-'+stem;
       while(pet.actions.includes(id))id='custom-'+stem+'-'+(++n);
-      const entry={id,label,...asset};
+      const entry={id,label,...asset,speed:walk.checked?40:0};
       if(!pet.registerAction(id,entry))throw Error('这张图片无法加入。');
       entries.set(id,entry);
       select(id);name.value='';
@@ -94,6 +96,11 @@ export function addCrabActionPicker(pet,mount,{storageKey='crab-runway-custom-ac
   });
   name.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
   list.addEventListener('change',()=>select(list.value));
+  walk.addEventListener('change',()=>{
+    const e=entries.get(selected);
+    if(!e)return;
+    e.speed=walk.checked?40:0;pet.registerAction(e.id,e);select(e.id);
+  });
   remove.addEventListener('click',()=>{
     if(!selected)return;
     pet.removeAction(selected);entries.delete(selected);selected=null;redraw();

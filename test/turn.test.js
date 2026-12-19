@@ -42,3 +42,13 @@ test('missing shared folder leaves built-in actions working',async()=>{
     await assert.rejects(prepareCrabTurn('.'),TypeError);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('a shared action only carries a speed when the host sets one',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'crab-turn-'));
+  try{
+    await writeFile(join(dir,'cat.gif'),'GIF89a');await writeFile(join(dir,'dog.gif'),'GIF89a');
+    const turn=await prepareCrabTurn(dir,{speeds:{cat:40}});
+    assert.equal(turn.event({action:'cat',status:''}).asset.speed,40);
+    assert.ok(!('speed' in turn.event({action:'dog',status:''}).asset));
+  }finally{await rm(dir,{recursive:true,force:true});}
+});

@@ -11,7 +11,7 @@ export interface CrabInput { action?: string|null; typing?: boolean; status?: st
 export function resolveAction(value?: CrabInput, now?: number): CrabAction;
 export function mountCrabRunway(composer: HTMLElement): CrabRunway;
 export interface CrabRunway { update(value?: CrabInput): void; }
-export interface CrabActionSource { src: string; still?: string; label?: string; }
+export interface CrabActionSource { src: string; still?: string; label?: string; /** 每秒大约走多少像素，不写就是原地 */ speed?: number; }
 export interface CrabRunway {
   setState(value: {action: string; status?: string}): boolean;
   registerAction(id: string, asset: CrabActionSource): boolean;
@@ -20,7 +20,7 @@ export interface CrabRunway {
   readonly customActions: {id:string; label:string}[];
 }
 export function addCrabActionPicker(pet:CrabRunway, mount:HTMLElement, options?:{storageKey?:string}): {element:HTMLDetailsElement;destroy():void};
-export interface GalleryAction {id:string;label?:string;src:string;still?:string}
+export interface GalleryAction {id:string;label?:string;src:string;still?:string;speed?:number}
 export interface CrabRunway { readonly customActionPreviews: GalleryAction[]; }
 export function mountCrabGallery(mount:HTMLElement, options?:{
   pet?:CrabRunway;heading?:string;open?:boolean;intervalMs?:number;

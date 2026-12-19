@@ -21,6 +21,7 @@ function actionId(stem) {
 
 export async function readCrabActionDirectory(directory,{
   assetBase='/pet-art/',
+  speeds={},
   onWarning=message=>console.warn(message)
 }={}) {
   if(typeof directory!=='string'||!isAbsolute(directory))throw new TypeError('Use an absolute, dedicated asset directory.');
@@ -44,7 +45,8 @@ export async function readCrabActionDirectory(directory,{
     }
     result.set(id,{id,label,src,name});
   }
-  return [...result.values()].slice(0,160).map(({id,label,src})=>({id,label,src}));
+  return [...result.values()].slice(0,160).map(({id,label,src})=>
+    Object.hasOwn(speeds,id)?{id,label,src,speed:speeds[id]}:{id,label,src});
 }
 
 export { prepareCrabTurn } from './turn-node.js';
