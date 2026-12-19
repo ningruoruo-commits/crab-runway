@@ -4,10 +4,10 @@
 
 ## 安装
 
-下载发行版的 `crab-runway-1.0.0.tgz`，在自己的前端项目里运行：
+下载 [crab-runway-1.0.1.tgz](./crab-runway-1.0.1.tgz?raw=true)，在自己的前端项目里运行：
 
 ```sh
-npm install ./crab-runway-1.0.0.tgz
+npm install ./crab-runway-1.0.1.tgz
 ```
 
 已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。

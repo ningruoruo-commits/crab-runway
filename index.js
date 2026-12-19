@@ -1,4 +1,7 @@
-const SVG = {"love":[0,60],"miss":[0,68],"hug":[60,70],"shy":[0,60],"excited":[100,60],"laugh":[0,65],"proud":[24,60],"comfort":[0,73],"wronged":[0,60],"gloomy":[14,60],"jealous":[0,60],"sulk":[0,60],"guilty":[30,60],"puzzled":[0,60],"startled":[0,65],"wave":[0,60],"type":[0,60],"read":[0,60],"tea":[0,60],"hop":[55,60],"cartwheel":[70,65],"scooter":[75,76],"cart":[45,89],"umbrella":[32,65],"snowball":[30,89],"balloon":[26,60],"paperplane":[80,91],"butterfly":[85,89],"chick":[34,76],"angry-run":[130,60]};
+// [速度, 宽, 高]：高按每张图自己的比例算，统一写成 60 会让高的图沉进输入框
+const SVG = {"love":[0,60,60],"miss":[0,68,76],"hug":[60,70,60],"shy":[0,60,60],"excited":[100,60,60],"laugh":[0,65,60],"proud":[24,60,60],"comfort":[0,73,60],"wronged":[0,60,60],"gloomy":[14,60,68],"jealous":[0,60,60],"sulk":[0,60,60],"guilty":[30,60,60],"puzzled":[0,60,68],"startled":[0,65,68],"wave":[0,60,60],"type":[0,60,60],"read":[0,60,60],"tea":[0,60,60],"hop":[55,60,65],"cartwheel":[70,65,60],"scooter":[75,76,60],"cart":[45,89,60],"umbrella":[32,65,65],"snowball":[30,89,60],"balloon":[26,60,73],"paperplane":[80,91,60],"butterfly":[85,89,60],"chick":[34,76,60],"angry-run":[130,60,60]};
+// 头顶有东西的动作，短句要抬到它上面
+const TALL = new Set(["love","miss","hug","excited","laugh","gloomy","sulk","jealous","puzzled","startled","hop","cartwheel","scooter","umbrella","balloon","butterfly","paperplane"]);
 export const ACTIONS = Object.freeze([
   'walk', 'run', 'watch', 'sleep', 'dance', 'sweep', 'carry', 'dad-kid',
   'chase', 'skate', 'angry-run', 'juggle', 'cry',
@@ -101,7 +104,9 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     this.#label.hidden=!status;
     const duo=pose==='dad-kid', row=ground[pose], svg=Object.hasOwn(SVG,pose);
     this.#sprite.style.width=(svg ? SVG[pose][1] : row?102:duo?80:60)+'px';
-    this.#sprite.style.height=(duo?56:60)+'px';
+    const high=svg?SVG[pose][2]:duo?56:60;
+    this.#sprite.style.height=high+'px';
+    this.#label.style.bottom=(TALL.has(pose)?high-4:pose==='juggle'?56:39)+'px';
     this.#sprite.style.bottom=(row?1-(92-row)*60/92:-3)+'px';
     this.#tap.hidden=!duo||still;
     const png=new URL(svg?`./assets/${pose}-still.svg`:`./assets/${pose}.png`,import.meta.url).href, webp=new URL(svg?`./assets/${pose}.svg`:`./assets/${pose}.webp`,import.meta.url).href;
