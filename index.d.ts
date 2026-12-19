@@ -7,7 +7,16 @@ export class CrabRunway extends HTMLElement {
   setState(value: {action: CrabAction; status?: string}): boolean;
 }
 declare global { interface HTMLElementTagNameMap { 'crab-runway': CrabRunway; } }
-export interface CrabInput { action?: CrabAction|null; typing?: boolean; status?: string; runtime?: string|null; cue?: string|null; cueAt?: number|null; }
+export interface CrabInput { action?: string|null; typing?: boolean; status?: string; runtime?: string|null; cue?: string|null; cueAt?: number|null; }
 export function resolveAction(value?: CrabInput, now?: number): CrabAction;
 export function mountCrabRunway(composer: HTMLElement): CrabRunway;
 export interface CrabRunway { update(value?: CrabInput): void; }
+export interface CrabActionSource { src: string; still?: string; label?: string; }
+export interface CrabRunway {
+  setState(value: {action: string; status?: string}): boolean;
+  registerAction(id: string, asset: CrabActionSource): boolean;
+  removeAction(id: string): boolean;
+  readonly actions: string[];
+  readonly customActions: {id:string; label:string}[];
+}
+export function addCrabActionPicker(pet:CrabRunway, mount:HTMLElement, options?:{storageKey?:string}): {element:HTMLDetailsElement;destroy():void};

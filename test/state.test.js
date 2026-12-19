@@ -33,3 +33,12 @@ test('Claude 和 OpenAI 的 42 个动作定义一致',async()=>{
  assert.deepEqual(a.parameters,b.input_schema);
  assert.equal(Object.hasOwn(b,'parameters'),false);
 });
+
+test('可识别头像图片签名，不把 SVG 或 HTML 当图片',async()=>{
+ const {rasterMime}=await import('../custom-action-picker.js');
+ const by=(s)=>new Uint8Array(Buffer.from(s,'latin1'));
+ assert.equal(rasterMime(by('GIF89a1234567')),'image/gif');
+ assert.equal(rasterMime(by('RIFF1234WEBP1234')),'image/webp');
+ assert.equal(rasterMime(by('\x89PNG\r\n\x1a\n')),'image/png');
+ assert.equal(rasterMime(by('<svg onload=alert(1)>')),null);
+});

@@ -10,9 +10,9 @@ export const ACTIONS = Object.freeze([
 const accepted = new Set(ACTIONS);
 const graphemes = typeof Intl.Segmenter === 'function'
   ? new Intl.Segmenter(undefined, {granularity:'grapheme'}) : null;
-export function normalizeCrabState(value = {}) {
+export function normalizeCrabState(value = {}, custom=[]) {
   const {action, status = ''} = value ?? {};
-  if (!accepted.has(action)) return null;
+  if (!accepted.has(action) && !custom.includes(action)) return null;
   const s = typeof status === 'string' ? status.replace(/\s+/gu, ' ').trim() : '';
   const parts = graphemes ? Array.from(graphemes.segment(s), x => x.segment) : Array.from(s);
   return {action, status: parts.length > 10 ? parts.slice(0, 9).join('') + '…' : s};
@@ -36,6 +36,7 @@ export function resolveAction({action,typing=false,cue,cueAt}={}, now=Date.now()
 }
 const Host = globalThis.HTMLElement ?? class {};
 export class CrabRunway extends Host {
+  #custom=new Map();
   #status=''; #typing=false; #action=null; #cue=null; #cueAt=null; #runtime=null;
   #sprite; #shot; #anim; #label; #tap;
   #motion; #lap; #lastPace; #pose; #cueTimer; #hopTimer; #reduced;
@@ -76,13 +77,36 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
   }
   get state(){return {action:this.#pose??'dad-kid',status:this.#label.textContent};}
   setState(value){
-    const state=normalizeCrabState(value);
+    const state=normalizeCrabState(value,[...this.#custom.keys()]);
     if(!state)return false;
     this.#action=state.action;this.#status=state.status;
     this.#render();return true;
   }
+  registerAction(id, {src,still,label}={}) {
+    if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,39}$/.test(id)||accepted.has(id))return false;
+    const imageURL=value=>{
+      if(typeof value!=='string')return null;
+      if(/^data:image\/(gif|webp|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)&&value.length<1500000)return value;
+      try {
+        const u=new URL(value,document.baseURI);
+        return (u.origin===location.origin && ['http:','https:'].includes(u.protocol) && !u.username && !u.password) ? u.href : null;
+      } catch {return null;}
+    };
+    const safeSrc=imageURL(src),safeStill=still?imageURL(still):null;
+    if(!safeSrc||(still&&!safeStill))return false;
+    this.#custom.set(id,{src:safeSrc,still:safeStill,label:typeof label==='string'?label.trim().slice(0,60):id});
+    if(this.isConnected&&id===this.#action)this.#render();
+    return true;
+  }
+  removeAction(id){
+    if(!this.#custom.delete(id))return false;
+    if(this.#action===id){this.#action=null;this.#status='';this.#render();}
+    return true;
+  }
+  get customActions(){return Array.from(this.#custom,([id,a])=>({id,label:a.label}));}
+  get actions(){return [...ACTIONS,...this.#custom.keys()];}
   update({action,typing,status,runtime,cue,cueAt}={}){
-    if(action===null||accepted.has(action))this.#action=action;
+    if(action===null||accepted.has(action)||this.#custom.has(action))this.#action=action;
     if(typeof typing==='boolean')this.#typing=typing;
     if(typeof status==='string')this.#status=status;
     if(runtime===null||typeof runtime==='string')this.#runtime=runtime;
@@ -92,25 +116,28 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
   }
   #render(){
     const now=Date.now(), still=this.#reduced?.matches??false;
-    const pose=resolveAction({action:this.#action,typing:this.#typing,cue:this.#cue,cueAt:this.#cueAt},now);
+    const pose=this.#custom.has(this.#action)?this.#action:resolveAction({action:this.#action,typing:this.#typing,cue:this.#cue,cueAt:this.#cueAt},now);
     clearTimeout(this.#cueTimer);
     if(this.isConnected&&Number.isFinite(this.#cueAt)){
       const age=now-this.#cueAt;
       const next=age<-5000?-5000-age:16000-age;
       if(next>0&&next<=21000)this.#cueTimer=setTimeout(()=>this.#render(),next+4);
     }
-    const status=normalizeCrabState({action:pose,status:this.#runtime??this.#status}).status;
+    const status=normalizeCrabState({action:pose,status:this.#runtime??this.#status},[...this.#custom.keys()]).status;
     if(this.#label.textContent!==status)this.#label.textContent=status;
     this.#label.hidden=!status;
+    const custom=this.#custom.get(pose);
     const duo=pose==='dad-kid', row=ground[pose], svg=Object.hasOwn(SVG,pose);
-    this.#sprite.style.width=(svg ? SVG[pose][1] : row?102:duo?80:60)+'px';
+    this.#sprite.style.width=(custom?84:svg ? SVG[pose][1] : row?102:duo?80:60)+'px';
     const high=svg?SVG[pose][2]:duo?56:60;
     this.#sprite.style.height=high+'px';
-    this.#label.style.bottom=(TALL.has(pose)?high-4:pose==='juggle'?56:39)+'px';
+    this.#label.style.bottom=(custom?high+2:TALL.has(pose)?high-4:pose==='juggle'?56:39)+'px';
     this.#sprite.style.bottom=(row?1-(92-row)*60/92:-3)+'px';
     this.#tap.hidden=!duo||still;
-    const png=new URL(svg?`./assets/${pose}-still.svg`:`./assets/${pose}.png`,import.meta.url).href, webp=new URL(svg?`./assets/${pose}.svg`:`./assets/${pose}.webp`,import.meta.url).href;
-    if(this.#shot.getAttribute('src')!==png){this.#shot.style.visibility='visible';this.#shot.src=png;}
+    const png=custom ? custom.still : new URL(svg?`./assets/${pose}-still.svg`:`./assets/${pose}.png`,import.meta.url).href, webp=custom ? custom.src : new URL(svg?`./assets/${pose}.svg`:`./assets/${pose}.webp`,import.meta.url).href;
+    if(png&&this.#shot.getAttribute('src')!==png){this.#shot.style.visibility='visible';this.#shot.src=png;}
+    this.#shot.hidden=!png;
+    if(!png)this.#shot.removeAttribute('src');
     if(still){this.#shot.style.visibility='visible';this.#anim.hidden=true;this.#anim.removeAttribute('src');}
     else if(this.#anim.getAttribute('src')!==webp){this.#anim.hidden=true;this.#anim.src=webp;}
     this.#pose=pose;
@@ -133,3 +160,5 @@ export function mountCrabRunway(composer){
   if(getComputedStyle(composer).position==='static')composer.style.position='relative';
   el=document.createElement('crab-runway');composer.append(el);return el;
 }
+
+export { addCrabActionPicker } from "./custom-action-picker.js";

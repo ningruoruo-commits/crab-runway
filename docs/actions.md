@@ -1,6 +1,6 @@
 # 42 个小螃蟹动作
 
-[返回项目首页](../README.md) · [下载安装包](../crab-runway-1.0.2.tgz?raw=true)
+[返回项目首页](../README.md) · [下载安装包](../crab-runway-1.1.0.tgz?raw=true)
 
 点任意图片可以单独打开动图。每只下面是动作名和 AI 工具里用的编号。
 

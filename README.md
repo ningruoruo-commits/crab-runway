@@ -8,10 +8,10 @@
 
 ## 安装
 
-下载 [crab-runway-1.0.2.tgz](./crab-runway-1.0.2.tgz?raw=true)，在自己的前端项目里运行：
+下载 [crab-runway-1.1.0.tgz](./crab-runway-1.1.0.tgz?raw=true)，在自己的前端项目里运行：
 
 ```sh
-npm install ./crab-runway-1.0.2.tgz
+npm install ./crab-runway-1.1.0.tgz
 ```
 
 已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。如果容器是默认的 `position: static`，挂载时会给它设为 `position: relative` 以定位跑道。已有定位样式不变。想完全掌控定位，可以自行设置容器的 CSS 后再挂载。
@@ -39,6 +39,30 @@ pet.setState({ action: 'sweep', status: '在扫地' });
 如果你的聊天页有短时回复动作，使用 `pet.update({ action: null, cue: 'cry', cueAt: Date.now(), status: '边跑边哭' })`。切换聊天时，为每个输入框重新挂载或显式更新状态；移除组件会清理定时器。
 
 代码和随包跑道素材使用 MIT；第三方顶栏动画没有包含在本项目中。
+
+## 加自己画的动图
+
+页面开发者加一次入口，使用的人以后不用改代码：
+
+```js
+import { addCrabActionPicker } from 'crab-runway';
+addCrabActionPicker(pet, document.querySelector('#pet-settings'));
+```
+
+打开「专属动图」选文件，马上就会出现在输入框上。名字可不填，默认使用文件名。支持透明 GIF、WebP、PNG/APNG；单张不超过 1 MB，边长不超过 1024 像素。图片存在当前浏览器，不上传、不自动同步其他设备。
+
+如果想让整个网站或 AI 都能用同一个动作，把图片放进你的网站，再固定一个动作编号：
+
+```js
+pet.registerAction('cloud-wave', {
+  src: '/pets/cloud-wave.webp',
+  still: '/pets/cloud-wave.png',
+  label: '云朵打招呼'
+});
+pet.setState({ action: 'cloud-wave', status: '打招呼' });
+```
+
+需要工具触发时，把 `cloud-wave` 也加到聊天后端的工具枚举。浏览器本地上传不会偷偷改你的后端工具定义。若站点限制图片来源，需允许本地上传产生的 `data:` 图片；站点可只使用同源的共享动作而不启用上传。没有提供静帧的自制动作，在系统打开减少动态效果时不播放。
 
 ## 动作表
 
