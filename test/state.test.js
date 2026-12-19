@@ -42,3 +42,19 @@ test('可识别头像图片签名，不把 SVG 或 HTML 当图片',async()=>{
  assert.equal(rasterMime(by('\x89PNG\r\n\x1a\n')),'image/png');
  assert.equal(rasterMime(by('<svg onload=alert(1)>')),null);
 });
+
+test('共享目录新文件会加入，移走会消失，不列符号链接或预览图',async()=>{
+ const {readCrabActionDirectory}=await import('../gallery-node.js');
+ const fs=await import('node:fs/promises'),os=await import('node:os'),path=await import('node:path');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'crab-feed-'));
+ try{
+  const primary=path.join(dir,'crab-wave.gif');
+  await fs.writeFile(primary,'fixture');
+  await fs.writeFile(path.join(dir,'crab-wave-still.png'),'fixture');
+  await fs.symlink(primary,path.join(dir,'link.gif'));
+  assert.deepEqual(await readCrabActionDirectory(dir),[{id:'crab-wave',label:'wave',src:'/pet-art/crab-wave.gif'}]);
+  await fs.unlink(primary);
+  assert.deepEqual(await readCrabActionDirectory(dir),[]);
+  await assert.rejects(readCrabActionDirectory(dir,{assetBase:'//evil.test/'}));
+ }finally{await fs.rm(dir,{recursive:true,force:true})}
+});

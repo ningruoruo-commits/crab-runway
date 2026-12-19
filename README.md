@@ -8,10 +8,10 @@
 
 ## 安装
 
-下载 [crab-runway-1.1.0.tgz](./crab-runway-1.1.0.tgz?raw=true)，在自己的前端项目里运行：
+下载 [crab-runway-1.2.0.tgz](./crab-runway-1.2.0.tgz?raw=true)，在自己的前端项目里运行：
 
 ```sh
-npm install ./crab-runway-1.1.0.tgz
+npm install ./crab-runway-1.2.0.tgz
 ```
 
 已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。如果容器是默认的 `position: static`，挂载时会给它设为 `position: relative` 以定位跑道。已有定位样式不变。想完全掌控定位，可以自行设置容器的 CSS 后再挂载。
@@ -63,6 +63,31 @@ pet.setState({ action: 'cloud-wave', status: '打招呼' });
 ```
 
 需要工具触发时，把 `cloud-wave` 也加到聊天后端的工具枚举。浏览器本地上传不会偷偷改你的后端工具定义。若站点限制图片来源，需允许本地上传产生的 `data:` 图片；站点可只使用同源的共享动作而不启用上传。没有提供静帧的自制动作，在系统打开减少动态效果时不播放。
+
+## 动图库放在哪里都可以
+
+动图库不是输入框的子组件，设置页、侧栏和聊天旁都能放。默认折叠成「动图库」入口，展开后看 42 个内置动作；传入同一只 `pet`，用户添加或移除的动图也会马上更新。浏览图库不会改变输入框上的动作。
+
+```js
+import { mountCrabGallery } from 'crab-runway';
+const gallery = mountCrabGallery(document.querySelector('#pet-gallery'), { pet });
+// 组件卸载时调用 gallery.destroy()。
+```
+
+只看内置动作时省略 `pet`。要看服务器上的团队动作，把页面接到你自己的、已鉴权的素材接口：
+
+```js
+mountCrabGallery(document.querySelector('#pet-gallery'), {
+  pet,
+  loadActions: async ({ signal }) => {
+    const res = await fetch('/api/pet-actions', { signal, cache: 'no-store' });
+    if (!res.ok) throw new Error('图库暂时不可用');
+    return res.json();
+  }
+});
+```
+
+接口每次返回完整列表，例如 `[{ "id":"wave", "label":"打招呼", "src":"/pet-art/wave.webp" }]`。展开时读取，打开期间每 8 秒更新；移走文件后下一份清单里就不再显示。Node 后端可选用 `import { readCrabActionDirectory } from 'crab-runway/node'`，调用 `await readCrabActionDirectory('/your/pet-art', { assetBase: '/pet-art/' })` 来列出指定目录。你的应用负责接口和图片文件的登录保护，不要把聊天存储目录当作素材目录。
 
 ## 动作表
 

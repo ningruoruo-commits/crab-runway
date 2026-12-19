@@ -20,3 +20,9 @@ export interface CrabRunway {
   readonly customActions: {id:string; label:string}[];
 }
 export function addCrabActionPicker(pet:CrabRunway, mount:HTMLElement, options?:{storageKey?:string}): {element:HTMLDetailsElement;destroy():void};
+export interface GalleryAction {id:string;label?:string;src:string;still?:string}
+export interface CrabRunway { readonly customActionPreviews: GalleryAction[]; }
+export function mountCrabGallery(mount:HTMLElement, options?:{
+  pet?:CrabRunway;heading?:string;open?:boolean;intervalMs?:number;
+  loadActions?:(args:{signal:AbortSignal})=>Promise<GalleryAction[]>;
+}):{element:HTMLElement;refresh():Promise<void>;destroy():void};

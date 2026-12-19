@@ -96,13 +96,16 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     if(!safeSrc||(still&&!safeStill))return false;
     this.#custom.set(id,{src:safeSrc,still:safeStill,label:typeof label==='string'?label.trim().slice(0,60):id});
     if(this.isConnected&&id===this.#action)this.#render();
+    this.dispatchEvent(new Event('crab-actions-change'));
     return true;
   }
   removeAction(id){
     if(!this.#custom.delete(id))return false;
     if(this.#action===id){this.#action=null;this.#status='';this.#render();}
+    this.dispatchEvent(new Event('crab-actions-change'));
     return true;
   }
+  get customActionPreviews(){return Array.from(this.#custom,([id,a])=>({id,...a}));}
   get customActions(){return Array.from(this.#custom,([id,a])=>({id,label:a.label}));}
   get actions(){return [...ACTIONS,...this.#custom.keys()];}
   update({action,typing,status,runtime,cue,cueAt}={}){
@@ -162,3 +165,5 @@ export function mountCrabRunway(composer){
 }
 
 export { addCrabActionPicker } from "./custom-action-picker.js";
+
+export { mountCrabGallery } from './gallery.js';
