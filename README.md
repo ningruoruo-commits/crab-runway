@@ -15,10 +15,10 @@
 
 ## 安装
 
-下载 [crab-runway-1.2.1.tgz](./crab-runway-1.2.1.tgz?raw=true)，在自己的前端项目里运行：
+下载 [crab-runway-1.3.0.tgz](./crab-runway-1.3.0.tgz?raw=true)，在自己的前端项目里运行：
 
 ```sh
-npm install ./crab-runway-1.2.1.tgz
+npm install ./crab-runway-1.3.0.tgz
 ```
 
 已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。如果容器是默认的 `position: static`，挂载时会给它设为 `position: relative` 以定位跑道。已有定位样式不变。想完全掌控定位，可以自行设置容器的 CSS 后再挂载。
@@ -69,7 +69,7 @@ pet.registerAction('cloud-wave', {
 pet.setState({ action: 'cloud-wave', status: '打招呼' });
 ```
 
-需要工具触发时，把 `cloud-wave` 也加到聊天后端的工具枚举。浏览器本地上传不会偷偷改你的后端工具定义。若站点限制图片来源，需允许本地上传产生的 `data:` 图片；站点可只使用同源的共享动作而不启用上传。没有提供静帧的自制动作，在系统打开减少动态效果时不播放。
+自己手工注册的动作可以手动加进工具枚举；要让共享文件夹自动更新，按下方「文件夹新图直接上跑道」接入。浏览器本地上传不会偷偷改你的后端工具定义。若站点限制图片来源，需允许本地上传产生的 `data:` 图片；站点可只使用同源的共享动作而不启用上传。没有提供静帧的自制动作，在系统打开减少动态效果时不播放。
 
 ## 动图库放在哪里都可以
 
@@ -96,7 +96,41 @@ mountCrabGallery(document.querySelector('#pet-gallery'), {
 
 接口每次返回完整列表，例如 `[{ "id":"wave", "label":"打招呼", "src":"/pet-art/wave.webp" }]`。展开时读取，打开期间每 8 秒更新；移走文件后下一份清单里就不再显示。Node 后端可选用 `import { readCrabActionDirectory } from 'crab-runway/node'`，调用 `await readCrabActionDirectory('/your/pet-art', { assetBase: '/pet-art/' })` 来列出指定目录。你的应用负责接口和图片文件的登录保护，不要把聊天存储目录当作素材目录。
 
-目录助手保留原文件名和 URL，自动把动作编号转成可注册的格式（例如 `Cloud_Wave.gif` → `cloud-wave`）。如果两个文件转成了同一个编号，已用标准编号命名的文件优先，并会提示重名。要让输入框或 AI 使用共享动作，请用清单返回的编号和素材调用 `pet.registerAction(id, {src, label})`，并按需加入工具枚举；只展示图库不需要注册。
+目录助手保留原文件名和 URL，自动把动作编号转成可注册的格式（例如 `Cloud_Wave.gif` → `cloud-wave`）。如果两个文件转成了同一个编号，已用标准编号命名的文件优先，并会提示重名。共享图要直接上输入框跑道，用下面的接法；只做图库可以不接。
+
+## 文件夹新图直接上跑道
+
+在你自己的网站接一次：**每轮开始读取目录 → 把同一份动作工具随正常模型请求发送 → 把工具结果发回当前聊天的输入框**。以后新增或移走动图，下一轮的动作选项自动更新。AI 不用先调用另一个工具查清单，也不用手改枚举或重启服务。
+
+后端（Node）：
+
+```js
+import { prepareCrabTurn } from 'crab-runway/node';
+
+// 放在现有聊天请求处理器里，每轮重新建立一次。
+const crabTurn = await prepareCrabTurn('/your/pet-art', { assetBase: '/pet-art/' });
+// Anthropic 把 crabTurn.tools.claude 加进 tools；
+// OpenAI Chat Completions 加 { type: 'function', function: crabTurn.tools.openai }。
+
+// 现有工具分发器收到 set_pet_state（args 已解析为对象）时：
+const event = crabTurn.event(args);
+if (event) {
+  sendToThisChat({ type: 'crab-state', event }); // 换成你已有的 SSE / WebSocket / 响应
+}
+// 用你原来的方式回传该工具调用结果给模型，无需额外查清单的调用。
+```
+
+前端（已有的输入框）：
+
+```js
+import { mountCrabRunway, applyCrabToolEvent } from 'crab-runway';
+
+const pet = mountCrabRunway(document.querySelector('#composer'));
+// 在你已有的消息接收器里，收到这个聊天的 crab-state 时：
+if (message.type === 'crab-state') applyCrabToolEvent(pet, message.event);
+```
+
+文件夹只放要给当前站点用户看的素材，由你自己的站点同源提供图片。模型只拿到动作编号和简短名称，不拿图片或文件路径。素材目录未挂好时保留内置动作；播放时自定义素材取不到且没有静帧，则回到默认的父子动作。
 
 ## 动作表
 

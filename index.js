@@ -59,7 +59,13 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     this.#shot=root.querySelector('.still');this.#anim=root.querySelector('.animated');
     this.#label=root.querySelector('.label');this.#tap=root.querySelector('.tap');
     this.#anim.addEventListener('load',()=>{if(!this.#reduced?.matches){this.#anim.hidden=false;this.#shot.style.visibility='hidden';}});
-    this.#anim.addEventListener('error',()=>{this.#anim.hidden=true;this.#shot.style.visibility='visible';});
+    this.#anim.addEventListener('error',()=>{
+      this.#anim.hidden=true;this.#shot.style.visibility='visible';
+      const asset=this.#custom.get(this.#pose);
+      if(asset && !asset.still && this.#action===this.#pose) {
+        this.#action='dad-kid';this.#render();
+      }
+    });
     this.#tap.addEventListener('click',()=>{
       this.#sprite.classList.add('hop');clearTimeout(this.#hopTimer);
       this.#hopTimer=setTimeout(()=>this.#sprite.classList.remove('hop'),180);
@@ -167,3 +173,5 @@ export function mountCrabRunway(composer){
 export { addCrabActionPicker } from "./custom-action-picker.js";
 
 export { mountCrabGallery } from './gallery.js';
+
+export { applyCrabToolEvent } from './turn-browser.js';

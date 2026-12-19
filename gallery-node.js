@@ -46,3 +46,5 @@ export async function readCrabActionDirectory(directory,{
   }
   return [...result.values()].slice(0,160).map(({id,label,src})=>({id,label,src}));
 }
+
+export { prepareCrabTurn } from './turn-node.js';

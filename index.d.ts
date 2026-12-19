@@ -26,3 +26,6 @@ export function mountCrabGallery(mount:HTMLElement, options?:{
   pet?:CrabRunway;heading?:string;open?:boolean;intervalMs?:number;
   loadActions?:(args:{signal:AbortSignal})=>Promise<GalleryAction[]>;
 }):{element:HTMLElement;refresh():Promise<void>;destroy():void};
+
+export interface CrabToolEvent {state:{action:string;status:string};asset?:GalleryAction;}
+export function applyCrabToolEvent(pet:CrabRunway,event:CrabToolEvent|null):boolean;
