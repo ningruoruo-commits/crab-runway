@@ -4,12 +4,14 @@ export interface CrabState { action: CrabAction; status: string; }
 export function normalizeCrabState(value?: unknown): CrabState | null;
 export class CrabRunway extends HTMLElement {
   readonly state: CrabState;
+  readonly ready: boolean;
+  reset(): void;
   setState(value: {action: CrabAction; status?: string}): boolean;
 }
 declare global { interface HTMLElementTagNameMap { 'crab-runway': CrabRunway; } }
 export interface CrabInput { action?: string|null; typing?: boolean; status?: string; runtime?: string|null; cue?: string|null; cueAt?: number|null; }
 export function resolveAction(value?: CrabInput, now?: number): CrabAction;
-export function mountCrabRunway(composer: HTMLElement): CrabRunway;
+export function mountCrabRunway(composer: HTMLElement, options?: {initialState?: {action:string;status?:string};initialEvent?:CrabToolEvent;showDefault?:boolean}): CrabRunway;
 export interface CrabRunway { update(value?: CrabInput): void; }
 export interface CrabActionSource { src: string; still?: string; label?: string; /** 每秒大约走多少像素，不写就是原地 */ speed?: number; }
 export interface CrabRunway {

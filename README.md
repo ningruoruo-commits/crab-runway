@@ -26,10 +26,10 @@ pet.setState({ action: 'rain', status: '听雨' });
 
 ## 安装
 
-下载 [crab-runway-1.4.2.tgz](./crab-runway-1.4.2.tgz?raw=true)，在自己的前端项目里运行：
+下载 [crab-runway-1.4.3.tgz](./crab-runway-1.4.3.tgz?raw=true)，在自己的前端项目里运行：
 
 ```sh
-npm install ./crab-runway-1.4.2.tgz
+npm install ./crab-runway-1.4.3.tgz
 ```
 
 已有输入框不用替换。请选输入框的**外层容器**，不要把组件挂到 textarea 自身；这个容器需允许内容向上溢出（例如 `overflow:visible`）。如果容器是默认的 `position: static`，挂载时会给它设为 `position: relative` 以定位跑道。已有定位样式不变。想完全掌控定位，可以自行设置容器的 CSS 后再挂载。
@@ -52,7 +52,17 @@ pet.setState({ action: 'sweep', status: '在扫地' });
 
 模型调用 `set_pet_state` 后，从你的后端把工具参数传到**对应会话**的前端，再调用 `pet.setState(args)`。工具调用不是聊天消息。组件不读取聊天、不请求模型，也不在浏览器存密钥。
 
-内置 44 个动作：散步、跑步、围观、睡觉、跳舞、扫地、搬东西、父子、追猫、蓝滑板、生气跑掉、杂耍、边跑边哭，以及想你、委屈、得意等心情，还有两张铺满跑道的风景。完整动作编号见 `tool-schema.json`。状态最多十个可见字符，默认父子动作沿线跑；浏览器启用减少动态效果时显示静帧。
+内置 44 个动作：散步、跑步、围观、睡觉、跳舞、扫地、搬东西、父子、追猫、蓝滑板、生气跑掉、杂耍、边跑边哭，以及想你、委屈、得意等心情，还有两张铺满跑道的风景。完整动作编号见 `tool-schema.json`。状态最多十个可见字符，父子动作沿线跑；浏览器启用减少动态效果时显示静帧。
+
+首次挂载时，在第一份状态到达前保持隐藏，不会先闪出默认父子。已经有当前聊天的缓存状态，可以在挂载前直接传入：
+
+```js
+const pet = mountCrabRunway(composer, { initialState: lastState });
+// 共享文件夹动作也可以传入完整的上次事件：{ initialEvent: lastEvent }
+// 没有聊天状态的独立展示，可传 { showDefault: true }。
+```
+
+缓存由你的聊天应用按会话保存和恢复；不要让一份状态串到不同聊天。若复用同一个输入框切换会话，先调用 `pet.reset()`，再恢复新会话的状态。暂时加载不到自制图片时保留已选动作，不会擅自改成父子；下一次状态更新会重试图片。
 
 如果你的聊天页有短时回复动作，使用 `pet.update({ action: null, cue: 'cry', cueAt: Date.now(), status: '边跑边哭' })`。切换聊天时，为每个输入框重新挂载或显式更新状态；移除组件会清理定时器。
 
@@ -150,7 +160,7 @@ const pet = mountCrabRunway(document.querySelector('#composer'));
 if (message.type === 'crab-state') applyCrabToolEvent(pet, message.event);
 ```
 
-文件夹只放要给当前站点用户看的素材，由你自己的站点同源提供图片。模型只拿到动作编号和简短名称，不拿图片或文件路径。共享动作默认站在原地，想让它走，在 `prepareCrabTurn` 的选项里写 `speeds: { 'cloud-wave': 40 }`。素材目录未挂好时保留内置动作；播放时自定义素材取不到且没有静帧，则回到默认的父子动作。
+文件夹只放要给当前站点用户看的素材，由你自己的站点同源提供图片。模型只拿到动作编号和简短名称，不拿图片或文件路径。共享动作默认站在原地，想让它走，在 `prepareCrabTurn` 的选项里写 `speeds: { 'cloud-wave': 40 }`。素材目录未挂好时保留内置动作；播放时自定义素材暂时取不到且没有静帧，则隐藏该图并保留当前动作，下一次状态更新会重试。
 
 ## 动作表
 
