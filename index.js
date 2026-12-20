@@ -4,6 +4,23 @@ const SVG = {"love":[0,60,60],"miss":[0,68,76],"hug":[60,70,60],"shy":[0,60,60],
 const TALL = new Set(["love","miss","hug","excited","laugh","gloomy","sulk","jealous","puzzled","startled","hop","cartwheel","scooter","umbrella","balloon","butterfly","paperplane"]);
 // 整条跑道的风景：铺满宽度，自己不平移。数字是宽÷高
 const SCENE = {rain:6,beach:6};
+// Compact sprites have transparent pixels above their character. Keep the
+// caption near the character, not the top of the square artboard.
+const COMPACT_CAPTION = {proud:34,shy:36,sulk:40,guilty:36,jealous:40,wronged:36,comfort:36,read:36,wave:36};
+// Sample once per loaded custom image. Keep a little headroom for motion;
+// opaque, unavailable or unreadable art keeps the normal top alignment.
+function transparentTop(img){
+  try {
+    const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx)return 0;
+    ctx.drawImage(img,0,0,96,96);
+    const pixels=ctx.getImageData(0,0,96,96).data;
+    for(let y=0;y<96;y++)for(let x=0;x<96;x++)
+      if(pixels[(y*96+x)*4+3]>24)return y/96;
+  }catch{}
+  return 0;
+}
 const WIDE = 3;
 export const ACTIONS = Object.freeze([
   'walk', 'run', 'watch', 'sleep', 'dance', 'sweep', 'carry', 'dad-kid',
@@ -75,8 +92,10 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     this.#label=root.querySelector('.label');this.#tap=root.querySelector('.tap');
     for(const img of [this.#shot,this.#anim])img.addEventListener('load',()=>{
       const asset=this.#custom.get(this.#pose);
-      if(!asset||asset.ratio||!img.naturalHeight||![asset.src,asset.still].includes(img.getAttribute('src')))return;
-      asset.ratio=img.naturalWidth/img.naturalHeight;
+      const url=img.getAttribute('src');
+      if(!asset||!img.naturalHeight||![asset.src,asset.still].includes(url))return;
+      asset.ratio??=img.naturalWidth/img.naturalHeight;
+      if(!asset.samples.has(url))asset.samples.set(url,transparentTop(img));
       this.#render();
     });
     this.#anim.addEventListener('load',()=>{if(!this.#reduced?.matches){this.#anim.hidden=false;this.#shot.style.visibility='hidden';}});
@@ -129,8 +148,10 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     const previous=this.#custom.get(id);
     // The server may reaffirm the same asset every turn. Reuse its measured
     // shape rather than waiting for a load event that will not fire again.
-    const ratio=previous?.src===safeSrc&&previous?.still===safeStill?previous.ratio:undefined;
-    this.#custom.set(id,{src:safeSrc,still:safeStill,ratio,label:typeof label==='string'?label.trim().slice(0,60):id,
+    const same=previous?.src===safeSrc&&previous?.still===safeStill;
+    const ratio=same?previous.ratio:undefined;
+    const samples=same?previous.samples:new Map();
+    this.#custom.set(id,{src:safeSrc,still:safeStill,ratio,samples,label:typeof label==='string'?label.trim().slice(0,60):id,
       speed:Number.isFinite(speed)&&speed>0?Math.max(1,Math.min(speed,400)):0});
     if(this.isConnected&&id===this.#action)this.#render();
     this.dispatchEvent(new Event('crab-actions-change'));
@@ -142,7 +163,7 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     this.dispatchEvent(new Event('crab-actions-change'));
     return true;
   }
-  get customActionPreviews(){return Array.from(this.#custom,([id,a])=>({id,...a}));}
+  get customActionPreviews(){return Array.from(this.#custom,([id,{samples,...a}])=>({id,...a}));}
   get customActions(){return Array.from(this.#custom,([id,a])=>({id,label:a.label}));}
   get actions(){return [...ACTIONS,...this.#custom.keys()];}
   update({action,typing,status,runtime,cue,cueAt}={}){
@@ -167,9 +188,13 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     if(this.#label.textContent!==status)this.#label.textContent=status;
     this.#label.hidden=!status;
     const custom=this.#custom.get(pose);
-    if(custom&&!custom.ratio){
-      const loaded=[this.#anim,this.#shot].find(img=>img.complete&&img.naturalHeight&&[custom.src,custom.still].includes(img.getAttribute('src')));
-      if(loaded)custom.ratio=loaded.naturalWidth/loaded.naturalHeight;
+    if(custom){
+      for(const img of [this.#anim,this.#shot]){
+        const url=img.getAttribute('src');
+        if(!img.complete||!img.naturalHeight||![custom.src,custom.still].includes(url))continue;
+        custom.ratio??=img.naturalWidth/img.naturalHeight;
+        if(!custom.samples.has(url))custom.samples.set(url,transparentTop(img));
+      }
     }
     const ratio=custom?custom.ratio:SCENE[pose], scene=ratio>=WIDE;
     this.#lap.classList.toggle('scene',scene);this.#track.classList.toggle('scene',scene);
@@ -181,7 +206,10 @@ img{grid-area:1/1;width:100%;height:100%;object-fit:contain;image-rendering:pixe
     this.#lap.style.setProperty('--sprite-width',spriteWidth+'px');
     this.#sprite.style.width='100%';
     this.#sprite.style.height=high+'px';
-    this.#label.style.bottom=scene?`calc(100cqw / ${ratio} + 2px)`:(custom?high+2:TALL.has(pose)?high-4:pose==='juggle'?56:39)+'px';
+    const paintedHeight=custom&&ratio?Math.min(high,Math.min(spriteWidth,this.#track.clientWidth||spriteWidth)/ratio):high;
+    const padding=custom?.samples.size?Math.min(...custom.samples.values()):0;
+    const customCaption=Math.max(12,paintedHeight+2-Math.max(0,Math.min(24,paintedHeight*padding-6)));
+    this.#label.style.bottom=scene?`calc(100cqw / ${ratio} + 2px)`:(custom?customCaption:COMPACT_CAPTION[pose]??(TALL.has(pose)?high-4:pose==='juggle'?56:39))+'px';
     this.#sprite.style.bottom=(custom||scene?0:row?1-(92-row)*60/92:-3)+'px';
     this.#tap.hidden=!duo||still;
     const png=custom ? custom.still : new URL(svg?`./assets/${pose}-still.svg`:`./assets/${pose}.png`,import.meta.url).href, webp=custom ? custom.src : new URL(svg?`./assets/${pose}.svg`:`./assets/${pose}.webp`,import.meta.url).href;
